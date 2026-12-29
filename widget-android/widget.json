@@ -1,1 +1,34 @@
-{"harness": "2.8", "platform": "android", "name": "Previsão do Tempo", "prompt": "crie um widget que busque as informacoes no climatempo.com.br. widget para android Change: ajuste conforme minha localização. tenha a opção de escolher a cidade para que eu veja também para onde estou viajando Change: adicione também cidades do exterior Change: deixe mais bonito levando em consideração ux/ui", "look": {"level": 3, "style": "Hour tiles", "move": "tiles", "idea": "How warm it is now, then hour by hour", "hero": "Temperature of this hour beside a flat sky symbol", "archetype": "tiles", "palette": "sky of the hour: light blue, gray, indigo", "type": "default, temperature bold"}, "hosts": ["www.climatempo.com.br"], "connector": null, "updates": [{"kind": "clock", "origin": "inferred", "every": 60}, {"kind": "poll", "origin": "inferred", "minutes": 60}], "textSettings": true}
+{
+ "harness": "2.8",
+ "platform": "android",
+ "name": "Previsão do Tempo",
+ "prompt": "crie um widget que busque as informacoes no climatempo.com.br. widget para android Change: ajuste conforme minha localização. tenha a opção de escolher a cidade para que eu veja também para onde estou viajando Change: adicione também cidades do exterior Change: deixe mais bonito levando em consideração ux/ui Change: aplique o degradê e a correção",
+ "look": {
+  "level": 3,
+  "style": "Hour tiles",
+  "move": "tiles",
+  "idea": "How warm it is now, then hour by hour",
+  "hero": "Temperature of this hour beside a flat sky symbol",
+  "archetype": "tiles",
+  "palette": "sky of the hour as a soft vertical gradient: light blue, gray, indigo",
+  "type": "default, temperature bold",
+  "manner": true
+ },
+ "hosts": [
+  "www.climatempo.com.br"
+ ],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 60
+  },
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 60
+  }
+ ],
+ "textSettings": true
+}

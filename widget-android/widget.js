@@ -1,11 +1,11 @@
 // Previsão do Climatempo. A cidade é um ajuste de cada cópia do widget.
 const SITE = "https://www.climatempo.com.br/previsao-do-tempo/";
 const M = Modifier, { Normal, SemiBold, Bold } = FontWeight, middle = Alignment.CenterVertically, HOUR = 3600000, NUM = { fontFeatureSettings: "tnum" };
-const tones = (ground, ink, soft, box, accent, onAccent) => ({ ground: ColorProvider(...ground), ink: ColorProvider(...ink), soft: ColorProvider(...soft), box: ColorProvider(...box), accent: ColorProvider(...accent), onAccent: ColorProvider(...onAccent), cloud: ColorProvider("#FFFFFF", "#DCE5EE"), sun: ColorProvider("#FFC24D", "#FFC24D"), moon: ColorProvider("#FFF1C7", "#EDE3C2") });
+const tones = (ground, low, ink, soft, box, accent, onAccent) => ({ ground: Brush.verticalGradient([ColorProvider(...ground), ColorProvider(...low)]), ink: ColorProvider(...ink), soft: ColorProvider(...soft), box: ColorProvider(...box), accent: ColorProvider(...accent), onAccent: ColorProvider(...onAccent), cloud: ColorProvider("#FFFFFF", "#DCE5EE"), sun: ColorProvider("#FFC24D", "#FFC24D"), moon: ColorProvider("#FFF1C7", "#EDE3C2") });
 const SKIES = { // claro, escuro. O céu da hora escolhe
-  day: tones(["#A5DDFE", "#012A3E"], ["#012333", "#E5F4FE"], ["#1B4860", "#A5C0CF"], ["#C9EBFF", "#0B4059"], ["#024E6E", "#85D2FE"], ["#FFFFFF", "#012A3E"]),
-  gray: tones(["#B9CBDA", "#1A2A37"], ["#10222F", "#EAF1F6"], ["#34495A", "#AFC0CC"], ["#D6E2EB", "#2B3F4E"], ["#23506F", "#9CCBEA"], ["#FFFFFF", "#142430"]),
-  night: tones(["#232F66", "#141B40"], ["#FFFFFF", "#F0F2FF"], ["#C6CEF2", "#B4BDE6"], ["#35438A", "#26306A"], ["#FFD98A", "#FFD98A"], ["#1B2450", "#1B2450"]),
+  day: tones(["#8CCFFA", "#01202F"], ["#D3EEFF", "#0A4560"], ["#012333", "#E5F4FE"], ["#1B4860", "#A5C0CF"], ["#EAF7FF", "#12506C"], ["#024E6E", "#85D2FE"], ["#FFFFFF", "#012A3E"]),
+  gray: tones(["#A3B9CB", "#131F2A"], ["#D0DCE6", "#2A3E4D"], ["#10222F", "#EAF1F6"], ["#34495A", "#AFC0CC"], ["#E9F0F5", "#385061"], ["#23506F", "#9CCBEA"], ["#FFFFFF", "#142430"]),
+  night: tones(["#161E4A", "#0D1230"], ["#3D4688", "#262F66"], ["#FFFFFF", "#F0F2FF"], ["#C6CEF2", "#B4BDE6"], ["#434E93", "#36418A"], ["#FFD98A", "#FFD98A"], ["#1B2450", "#1B2450"]),
 };
 let K = SKIES.day;
 const edge = ctx => (ctx.width < 150 || ctx.height < 130 ? 16 : 20);
@@ -358,7 +358,7 @@ widget = {
     const old = ctx.state.sky?.id === place.id ? ctx.state.sky : {}, kept = (all = [], hours = 1) => all.filter(x => x.at < today.day.at && x.at + hours * HOUR > ctx.now);
     ctx.state.sky = { got: ctx.now, id: place.id, off, name: today.city + ", " + place.where, hours: [...kept(old.hours), ...both.flatMap(p => p.hours)], days: [...kept(old.days, 24), ...both.map(p => p.day)] };
   },
-  timeline(ctx) { const next = Math.ceil((ctx.now + 1000) / HOUR) * HOUR; return Array.from({ length: 6 }, (_, i) => ({ at: next + i * HOUR, state: {} })); },
+  timeline(ctx) { const next = Math.ceil((ctx.now + 1000) / HOUR) * HOUR; return Array.from({ length: 4 }, (_, i) => ({ at: next + i * HOUR, state: {} })); },
   lockScreen: {
     circular: ctx => { const v = view(ctx); return Box(M.fillMaxSize().padding(10).semantics({ contentDescription: nameOf(ctx) + ", " + (v ? deg(ctx, v.now.temp) + ", " + WORDS[v.now.kind] : "sem previsão") }), { contentAlignment: Alignment.Center },
       Column({ horizontalAlignment: Alignment.CenterHorizontally }, skyGlyph(v?.now.kind ?? "partly", 16, Color.White, Color.White, Color.White, v?.now.night), v ? Text(deg(ctx, v.now.temp), { fontSize: 18, fontWeight: 700, lineHeight: 20, maxLines: 1 }) : null)); },
