@@ -2,7 +2,7 @@
  "harness": "2.8",
  "platform": "android",
  "name": "Previsão do Tempo",
- "prompt": "crie um widget que busque as informacoes no climatempo.com.br. widget para android Change: ajuste conforme minha localização. tenha a opção de escolher a cidade para que eu veja também para onde estou viajando",
+ "prompt": "crie um widget que busque as informacoes no climatempo.com.br. widget para android Change: ajuste conforme minha localização. tenha a opção de escolher a cidade para que eu veja também para onde estou viajando Change: adicione também cidades do exterior",
  "look": {
   "level": 3,
   "style": "Big sky",
