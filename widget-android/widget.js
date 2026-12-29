@@ -1,21 +1,26 @@
 // Previsão do Climatempo. A cidade é um ajuste de cada cópia do widget.
 const SITE = "https://www.climatempo.com.br/previsao-do-tempo/";
 const M = Modifier, { Normal, SemiBold, Bold } = FontWeight, middle = Alignment.CenterVertically, HOUR = 3600000, NUM = { fontFeatureSettings: "tnum" };
-const K = { ground: ColorProvider("#A5DDFE", "#012A3E"), ink: ColorProvider("#012333", "#E5F4FE"), soft: ColorProvider("#204E66", "#A5C0CF"), muted: ColorProvider("#24536C", "#8EADBD"), box: ColorProvider("#7DCFFE", "#003A54"), line: ColorProvider("#5E8DA7", "#587787"), accent: ColorProvider("#024E6E", "#85D2FE"), onAccent: ColorProvider("#FFFFFF", "#012A3E"), track: ColorProvider("#83B6D3", "#3A5D6E"), band: ColorProvider("#024E6E", "#024E6E"), onBand: ColorProvider("#FFFFFF", "#E5F4FE"), softOnBand: ColorProvider("#B8CDD6", "#A5C6D6"), markOnBand: ColorProvider("#A5DDFE", "#85D2FE"), cloud: ColorProvider("#FFFFFF", "#DCE5EE"), sun: ColorProvider("#FFC24D", "#FFC24D"), moon: ColorProvider("#FFF1C7", "#EDE3C2") };
+const tones = (ground, ink, soft, box, accent, onAccent) => ({ ground: ColorProvider(...ground), ink: ColorProvider(...ink), soft: ColorProvider(...soft), box: ColorProvider(...box), accent: ColorProvider(...accent), onAccent: ColorProvider(...onAccent), cloud: ColorProvider("#FFFFFF", "#DCE5EE"), sun: ColorProvider("#FFC24D", "#FFC24D"), moon: ColorProvider("#FFF1C7", "#EDE3C2") });
+const SKIES = { // claro, escuro. O céu da hora escolhe
+  day: tones(["#A5DDFE", "#012A3E"], ["#012333", "#E5F4FE"], ["#1B4860", "#A5C0CF"], ["#C9EBFF", "#0B4059"], ["#024E6E", "#85D2FE"], ["#FFFFFF", "#012A3E"]),
+  gray: tones(["#B9CBDA", "#1A2A37"], ["#10222F", "#EAF1F6"], ["#34495A", "#AFC0CC"], ["#D6E2EB", "#2B3F4E"], ["#23506F", "#9CCBEA"], ["#FFFFFF", "#142430"]),
+  night: tones(["#232F66", "#141B40"], ["#FFFFFF", "#F0F2FF"], ["#C6CEF2", "#B4BDE6"], ["#35438A", "#26306A"], ["#FFD98A", "#FFD98A"], ["#1B2450", "#1B2450"]),
+};
+let K = SKIES.day;
 const edge = ctx => (ctx.width < 150 || ctx.height < 130 ? 16 : 20);
 const say = (text, size, weight, color, m = M, more) => Text(String(text), m, { fontSize: size, fontWeight: weight, color, letterSpacing: 0, maxLines: 1, overflow: TextOverflow.Ellipsis, ...(more?.maxLines > 1 && size < 20 ? { lineHeight: size * 1.3 } : {}), ...more });
 const heroSize = (value, room, most = 34) => [48, 34, 28].find(s => s <= most && [...String(value)].reduce((w, c) => w + (/[a-z .,:]/.test(c) ? 0.52 : c > '\u2E7F' ? 1 : 0.6), 0) * s <= room * 0.92) ?? 20;
-const hero = (K, value, room, m = M, most = 34) => say(value, heroSize(value, room, most), FontWeight.Bold, K.ink, m, { maxLines: 2 });
-const well = (K, m, ...kids) => Column(m.background(K.box, RoundedCornerShape(16)).padding({ horizontal: 14, vertical: 12 }), ...kids);
-const fits = (room, pitch, ctx) => Math.max(1, Math.floor(room / (pitch * Math.min(ctx.fontScale, 1.2)) + (ctx.fontScale > 1 ? 0.15 : 0)));   // how many rows show whole in about this room. pitch: 36 to 40 for 1 line, 48 to 52 for 2. These have room for large text
 const paint = (d, parts) => parts.flat(20).forEach(part => part && part(d));
 const oval = (x, y, w, h, color, more) => d => d.drawOval({ color, topLeft: Offset(x, y), size: Size(w, h), ...more });
-const cloud = (x, y, w, color) => { const r = (left, top, wide, high = wide) => Rect(x + w * left, y + w * top, x + w * (left + wide), y + w * (top + high)); return d => d.drawPath({ color, path: Path().addRect(r(0.15, 0.2, 0.7, 0.3)).addOval(r(0, 0.2, 0.3)).addOval(r(0.7, 0.2, 0.3)).addOval(r(0.16, 0, 0.42)).addOval(r(0.48, 0.08, 0.32)) }); };   // ONE Path, so that a see-through color shows no seams
-const line = (width = 2, dash, cap = StrokeCap.Round) => ({ style: Stroke({ width, cap, ...(dash ? { pathEffect: PathEffect.dashPathEffect(dash) } : {}) }) });   // the last argument of draw, oval and rect: a line in place of a fill
+const cloud = (x, y, w, color) => { const r = (left, top, wide, high = wide) => Rect(x + w * left, y + w * top, x + w * (left + wide), y + w * (top + high)); return d => d.drawPath({ color, path: Path().addRect(r(0.15, 0.2, 0.7, 0.3)).addOval(r(0, 0.2, 0.3)).addOval(r(0.7, 0.2, 0.3)).addOval(r(0.16, 0, 0.42)).addOval(r(0.48, 0.08, 0.32)) }); };
+const line = (width = 2, dash, cap = StrokeCap.Round) => ({ style: Stroke({ width, cap, ...(dash ? { pathEffect: PathEffect.dashPathEffect(dash) } : {}) }) });
+const GLYPHS = { drop: "M10 2.6C10 2.6 4.6 8.2 4.6 12.2C4.6 15.2 7 17.4 10 17.4C13 17.4 15.4 15.2 15.4 12.2C15.4 8.2 10 2.6 10 2.6Z" };
+const glyph = (name, s, color, filled = false, modifier = M) => Canvas(modifier.size(s), { viewport: [20, 20] }, d => { const path = Path(GLYPHS[name]); if (filled) d.drawPath({ path, color }); d.drawPath({ path, color, ...line(s / 13) }); });
 const SKY_GLYPHS = { low: "M5 17.4C3.3 17.4 2 16.1 2 14.4C2 12.9 3.1 11.6 4.6 11.4C5.3 9.6 7 8.4 9 8.4C11.4 8.4 13.3 10.1 13.7 12.4C14.9 12.7 15.8 13.7 15.8 14.9C15.8 16.3 14.7 17.4 13.3 17.4Z", mid: "M5.6 15.6C3.7 15.6 2.2 14.1 2.2 12.2C2.2 10.5 3.5 9 5.2 8.8C6 6.4 7.9 4.6 10.2 4.6C12.9 4.6 15.1 6.8 15.5 9.6C16.9 9.9 17.8 11.2 17.8 12.6C17.8 14.3 16.6 15.6 15 15.6Z", high: "M5.6 12.4C3.7 12.4 2.2 10.9 2.2 9C2.2 7.3 3.5 5.8 5.2 5.6C6 3.6 7.9 2.2 10.2 2.2C12.9 2.2 15.1 4.2 15.5 6.8C16.9 7.1 17.8 8.2 17.8 9.6C17.8 11.2 16.6 12.4 15 12.4Z",
   sun: "M9.4 6.8C9.9 5.2 11.4 4.2 13 4.2C15.1 4.2 16.8 5.9 16.8 8C16.8 9.1 16.3 10.1 15.6 10.8C15.3 10.7 15.1 10.6 14.9 10.6C14 8.4 11.9 6.9 9.4 6.8Z", rays: "M13 1L13 2.2M17.9 3.1L17.1 3.9M20 8L18.8 8M8.1 3.1L8.9 3.9", moon: "M10.4 6.9C10.5 4.6 11.9 2.7 13.9 2C13.5 4.9 15.6 7.6 18.6 7.7C18.1 9.3 16.9 10.5 15.4 11C15.2 10.9 15.1 10.8 14.9 10.7C14.1 8.7 12.4 7.3 10.4 6.9Z",
   rain: "M6.4 14.6L5.4 17.8M10.4 14.6L9.4 17.8M14.4 14.6L13.4 17.8", drizzle: "M6 14.8L5.7 15.8M10 16.6L9.7 17.6M14 14.8L13.7 15.8", snow: "M6 15.2L6 15.3M10 15.2L10 15.3M14 15.2L14 15.3M8 17.8L8 17.9M12 17.8L12 17.9", fog: "M4 14.9L14 14.9M6 17.6L16 17.6", storm: "M10.8 13.2L7.6 16.6L9.8 16.6L9 19.4L12.6 15.6L10.2 15.6Z" };
-const skyGlyph = (kind, s, cloud, sun, wet = cloud, night = false) => kind === "clear" ? Icon(night ? "moonFilled" : "sunFilled", M.size(s), { tint: sun, contentDescription: kind }) : Canvas(M.size(s).semantics({ contentDescription: kind }), { viewport: [20, 20] }, d => {   // the weather. kind: clear, partly, cloud, fog, drizzle, rain, snow, storm. cloud, sun, wet: colors
+const skyGlyph = (kind, s, cloud, sun, wet = cloud, night = false) => kind === "clear" ? Icon(night ? "moonFilled" : "sunFilled", M.size(s), { tint: sun, contentDescription: kind }) : Canvas(M.size(s).semantics({ contentDescription: kind }), { viewport: [20, 20] }, d => {
   const fill = (k, color) => d.drawPath({ path: Path(SKY_GLYPHS[k]), color }), rule = (k, color, w = 13) => d.drawPath({ path: Path(SKY_GLYPHS[k]), color, ...line(s / w) });
   if (kind === "partly") { fill("low", cloud); fill(night ? "moon" : "sun", sun); if (!night) rule("rays", sun, 16); } else if (kind === "cloud") fill("mid", cloud); else { fill("high", cloud); if (kind === "storm") fill(kind, sun); else rule(kind, kind === "rain" || kind === "drizzle" ? wet : cloud, kind === "snow" ? 11 : 13); } });
 
@@ -362,41 +367,40 @@ widget = {
   },
   render(ctx) {
     const W = ctx.width, H = ctx.height, f = ctx.size, E = edge(ctx), fs = ctx.fontScale, v = view(ctx), open = v ? openUrl(SITE + "cidade/" + ctx.state.sky.id) : null, room = W - 2 * E;
-    const line15 = (t, m = M, more) => say(t, 15, Normal, K.soft, m, more), gap = h => Spacer(M.height(h)), slack = () => Spacer(M.weight(1));
-    const key = !v || f !== "small" ? IconButton(M.align(Alignment.TopEnd).padding({ top: E - 12, end: E - 12 }).size(44), { onClick: action("refresh") }, Icon("arrowClockwise", M.size(20), { bold: true, tint: K.accent, contentDescription: "Atualizar" })) : null;
-    const head = Row(M.fillMaxWidth().padding({ end: key ? 28 : 0 }), { horizontalArrangement: Arrangement.spacedBy(6) }, say(W < 150 ? nameOf(ctx).split(",")[0] : nameOf(ctx), W < 150 ? 13 : 15, Normal, K.soft, M.weight(1, false)), v?.stamp && W >= 200 ? say("às " + clock(ctx, v.stamp), 15, Normal, K.soft) : null);
+    K = !v ? SKIES.day : v.now.night ? SKIES.night : /clear|partly/.test(v.now.kind) ? SKIES.day : SKIES.gray;
+    const soft = (t, size = 15) => say(t, size, Normal, K.soft), bold = (t, size = 15, color = K.ink) => say(t, size, SemiBold, color, M, NUM), gap = h => Spacer(M.height(h)), slack = () => Spacer(M.weight(1)), by = n => Arrangement.spacedBy(n);
+    const key = !v || f !== "small" ? IconButton(M.align(Alignment.TopEnd).padding({ top: E - 12, end: E - 12 }).size(44), { onClick: action("refresh") }, Icon("arrowClockwise", M.size(20), { bold: true, tint: K.soft, contentDescription: "Atualizar" })) : null;
+    const head = Row(M.fillMaxWidth().padding({ end: key ? 28 : 0 }), { horizontalArrangement: by(6) }, say(W < (key ? 180 : 150) ? nameOf(ctx).split(",")[0] : nameOf(ctx), W < 150 ? 13 : 15, SemiBold, K.ink, M.weight(1, false)), v?.stamp && W >= 200 ? soft("às " + clock(ctx, v.stamp)) : null);
     const root = (...kids) => Surface({ color: K.ground, contentColor: K.ink }, Box(M.fillMaxSize(), Column(M.fillMaxSize().padding(E), head, gap(6), kids), key));
     // O símbolo do céu desta hora: um disco e uma nuvem, chatos.
-    const sky = (R, kind, night, m = M) => Canvas(m.size(R).semantics({ contentDescription: WORDS[kind] }), d => { const disk = night ? K.moon : K.sun, wet = kind === "rain" || kind === "storm" || kind === "drizzle"; paint(d,
+    const sky = (R, kind, night) => Canvas(M.size(R).semantics({ contentDescription: WORDS[kind] }), d => { const disk = night ? K.moon : K.sun, wet = kind === "rain" || kind === "storm" || kind === "drizzle"; paint(d,
       kind === "clear" ? [oval(R * 0.08, R * 0.08, R * 0.84, R * 0.84, disk)]
-      : [kind === "partly" || wet ? oval(R * 0.4, 0, R * 0.56, R * 0.56, disk) : null, cloud(0, R * (wet || kind === "snow" ? 0.16 : 0.3), R * 0.96, K.cloud),
+      : [kind === "fog" || kind === "snow" ? null : oval(R * 0.4, 0, R * 0.56, R * 0.56, disk), cloud(0, R * (wet || kind === "snow" ? 0.16 : 0.3), R * 0.96, K.cloud),
         wet || kind === "snow" ? [0.24, 0.48, 0.72].map((x, i) => oval(R * x - R * 0.04, R * (i % 2 ? 0.8 : 0.72), R * 0.08, R * (kind === "snow" ? 0.08 : 0.18), K.accent)) : null,
         kind === "fog" ? [0.84, 0.94].map(y => oval(R * 0.16, R * y, R * 0.64, R * 0.06, K.accent)) : null]); });
     if (!v) return root(say(ctx.state.sky?.none ? "Não achei" : ctx.loadError ? "Sem previsão" : "Um momento", W < 150 ? 20 : 28, Bold, K.ink, M, { maxLines: 2 }), slack(), H < 150 ? null : sky(H < 190 ? 32 : Math.min(96, H * 0.25, room * 0.7), "partly", false));
-    const { now, today, tomorrow, next } = v, F = isF(ctx), big = f === "large" && W >= 300 ? (H >= 480 ? 80 : 64) : H < 330 * fs && f !== "wide" ? 40 : W < 160 ? 40 : 56, flat = f === "wide" && H < 190;
-    const hero = (m, width) => Row(m.heightIn({ min: 40 }).clickable(action("unit")).semantics({ contentDescription: "Mostrar em " + (F ? "Celsius" : "Fahrenheit") }), { verticalAlignment: middle }, say(deg(ctx, now.temp) + (F ? "F" : "C"), heroSize("88°C", width, f === "small" || flat ? 34 : 48), Bold, K.ink));
-    const range = deg(ctx, today.lo) + " a " + deg(ctx, today.hi), rain = (today.chance != null ? today.chance + "% · " : "") + (today.mm != null ? mm(today.mm) : "");
-    const inkOf = lit => (lit ? K.accent : K.soft), mark = (h, lit) => skyGlyph(h.kind, 20, inkOf(lit), inkOf(lit), inkOf(lit), h.night);
-    const top = Row(M.fillMaxWidth(), { verticalAlignment: middle, horizontalArrangement: Arrangement.spacedBy(8) }, hero(M.weight(1), room - big - 8), sky(big, now.kind, now.night));
-    const strip = icons => Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.SpaceBetween }, next.slice(0, Math.min(6, Math.floor(room / (44 * fs)))).map((h, i) => Column({ horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.spacedBy(4) },
-      say(clock(ctx, h.at), 13, Normal, inkOf(!i)), icons ? mark(h, !i) : null, say(deg(ctx, h.temp), 13, SemiBold, i ? K.ink : K.accent, M, NUM))));
+    const { now, today, tomorrow, next } = v, F = isF(ctx), flatCell = f === "wide" && H < 190, wideCell = W >= 250, big = flatCell || W < 160 || (wideCell && W < 300) || (f !== "small" && H < 330 * fs) ? 40 : f === "large" && W >= 300 ? 72 : 56;
+    const most = flatCell || W < 300 && wideCell || H < 190 || (f === "wide" && fs > 1.15) ? 34 : 48;
+    const hero = (m, width) => Row(m.heightIn({ min: 40 }).clickable(action("unit")).semantics({ contentDescription: "Mostrar em " + (F ? "Celsius" : "Fahrenheit") }), { verticalAlignment: middle }, say(deg(ctx, now.temp) + (F ? "F" : "C"), heroSize("88°C", width, most), Bold, K.ink));
+    const range = deg(ctx, today.lo) + " a " + deg(ctx, today.hi), wet = today.chance != null ? today.chance + "%" : today.mm != null ? mm(today.mm) : null;
+    const drop = (t, size = 15) => t == null ? null : Row(M.semantics({ contentDescription: "Chuva " + t }), { verticalAlignment: middle, horizontalArrangement: by(4) }, glyph("drop", 13, K.soft, true), soft(t, size));
     const about = (m, ...kids) => Column(m.heightIn({ min: 32 }).clickable(open), { verticalArrangement: Arrangement.spacedBy(4, Alignment.CenterVertically) }, kids);
-    if (f === "small") return root(Row(M.fillMaxWidth(), { verticalAlignment: middle }, hero(M.weight(1), room - 48), sky(40, now.kind, now.night)), slack(), about(M.fillMaxWidth(), line15(WORDS[now.kind]), line15(range), rain && H >= 180 ? line15(W < 170 ? mm(today.mm ?? 0) : rain) : null));
-    if (flat) return root(Row(M.fillMaxWidth(), { verticalAlignment: middle, horizontalArrangement: Arrangement.spacedBy(8) }, hero(M, room * 0.4), sky(40, now.kind, now.night), about(M.weight(1), line15(WORDS[now.kind]), line15(range))), slack(), H < 160 ? null : strip(false));
-    if (f === "wide") return root(top, about(M.fillMaxWidth(), line15(WORDS[now.kind] + " · " + range)), slack(), strip(H >= 220 * fs));
-    // Alto e grande: as próximas horas em uma caixa, com a chuva de cada uma.
-    const list = left => { const k = Math.min(next.length, fits(left, 38, ctx)), z = W < 160 ? 13 : 15;
-      return next.length ? well(K, M.fillMaxWidth().weight(1), LazyColumn(M.weight(1), items(next, { key: h => h.at }, h => { const lit = h === next[0]; return Row(M.fillMaxWidth().fillParentMaxHeight(1 / k), { verticalAlignment: middle, horizontalArrangement: Arrangement.spacedBy(8) },
-        say(clock(ctx, h.at), z, lit ? SemiBold : Normal, lit ? K.accent : K.ink, W < 200 ? M.weight(1) : M.width(40 * fs)), W < 200 ? null : mark(h, lit), W < 240 ? (W < 200 ? null : slack()) : say(h.mm ? mm(h.mm) : W < 300 * fs ? "" : WORDS[h.kind], z, Normal, K.soft, M.weight(1)), say(deg(ctx, h.temp), z, SemiBold, lit ? K.accent : K.ink, M, NUM)); })))
-        : well(K, M.fillMaxWidth().weight(1), slack(), say("Fim do dia", 15, SemiBold, K.ink), slack()); };
-    const headH = 2 * E + 26 + 1.17 * fs * 17 + Math.max(big, 58 * fs) + 32 + 16;
-    if (f === "tall") return root(top, about(M.fillMaxWidth(), line15(WORDS[now.kind]), line15(range + (W < 230 || !rain ? "" : " · " + rain)), W < 230 && rain ? line15(W < 170 ? mm(today.mm ?? 0) : rain) : null), gap(16), list(H - headH - 50 * fs));
-    const fact = (name, value) => value == null ? null : Column(M.weight(1), { verticalArrangement: Arrangement.spacedBy(4) }, say(name, 13, Normal, K.soft), say(value, 13, SemiBold, K.ink));
-    const facts = Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(8) }, fact("Chuva", today.mm == null ? null : mm(today.mm)), fact("Umidade", today.wet && "até " + today.wet + "%"), W < 330 * fs ? null : fact("Vento", today.wind && today.wind + " km/h"));
-    const high = H >= 480 && next.length > 5, T = tomorrow && H >= 480, low = H < 360 * fs;
-    return root(top, about(M.fillMaxWidth(), line15(WORDS[now.kind] + " · " + range + (today.chance != null && W >= 340 * fs ? " · chuva " + today.chance + "%" : ""))), gap(16),
-      high ? [Chart(M.fillMaxWidth().height(72), { type: "line", smooth: true, data: [now, ...next].map(h => ({ x: h.at, y: Math.round(F ? h.temp * 1.8 + 32 : h.temp) })), color: K.accent, lineWidth: 3, xAxis: false, yAxis: false, mark: { at: 0, dot: 10 } }), Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.SpaceBetween }, say("Agora", 13, Normal, K.muted), say(clock(ctx, next[next.length - 1].at), 13, Normal, K.muted)), gap(12)] : null,
-      low ? null : [facts, gap(16)], list(H - headH - (low ? 0 : 34 * fs + 16) - (high ? 84 + 16 * fs : 0) - (T ? 30 * fs : 0)),
-      T ? [gap(12), Row(M.fillMaxWidth(), say("Amanhã", 15, SemiBold, K.ink, M.weight(1)), line15(deg(ctx, tomorrow.lo) + " a " + deg(ctx, tomorrow.hi) + (tomorrow.mm != null ? " · " + mm(tomorrow.mm) : "")))] : null);
+    const top = Row(M.fillMaxWidth(), { verticalAlignment: middle, horizontalArrangement: by(8) }, hero(wideCell ? M : M.weight(1), wideCell ? room * 0.4 : room - big - 8), wideCell ? about(M.weight(1).padding({ start: W < 300 ? 0 : 8 }), W < 300 ? soft(WORDS[now.kind]) : bold(WORDS[now.kind]), soft(range)) : null, sky(big, now.kind, now.night));
+    // A hora em um bloco: o relógio, o céu, a temperatura. O bloco de agora vai cheio.
+    const tile = (m, h, icon, rain) => { const lit = h === now, ink = lit ? K.onAccent : K.ink, pale = lit ? K.onAccent : K.soft; return Column(m.background(lit ? K.accent : K.box, RoundedCornerShape(16)), { horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.spacedBy(4, Alignment.CenterVertically) },
+      say(lit && h.at <= ctx.now ? "Agora" : clock(ctx, h.at), 13, Normal, pale), icon ? skyGlyph(h.kind, 20, pale, pale, pale, h.night) : null, bold(deg(ctx, h.temp), 15, ink), rain ? say(h.mm ? mm(h.mm < 10 ? h.mm : Math.round(h.mm)) : "–", 13, Normal, pale) : null); };
+    const hours = [now, ...next], n = Math.max(2, Math.min(6, Math.floor(room / (52 * fs)))), strip = (high, icon) => Row(M.fillMaxWidth().height(high), { horizontalArrangement: by(6) }, hours.slice(0, n).map(h => tile(M.weight(1).fillMaxHeight(), h, icon)));
+    if (f === "small") return root(top, slack(), about(M.fillMaxWidth(), bold(WORDS[now.kind]), W < 170 || !wet ? soft(range) : Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.SpaceBetween }, soft(range), drop(wet)), W < 170 && H >= 190 ? drop(wet) : null));
+    const left = H - 2 * E - 8 - 18 * fs - Math.max(big, most * 1.19 * fs) - 8;
+    if (f === "wide") return root(top, slack(), left < 36 * fs + 8 ? null : strip(Math.min(96, left), left >= 36 * fs + 36));
+    // Alto e grande: todas as horas em blocos que rolam, k fileiras inteiras.
+    const grid = (left, rain) => { const cell = (rain ? 98 : 80) * fs, k = Math.max(1, Math.min(Math.ceil(hours.length / n), Math.floor(left / cell)));
+      return LazyVerticalGrid(M.weight(1), { columns: GridCells.Fixed(n), horizontalArrangement: by(6) }, items(hours, { key: h => h.at }, h => Box(M.fillMaxWidth().fillParentMaxHeight(1 / k).padding({ vertical: 3 }), tile(M.fillMaxSize(), h, true, rain)))); };
+    const topH = 2 * E + 24 + Math.max(big, most * 1.19 * fs);
+    if (f === "tall") return root(top, gap(4), about(M.fillMaxWidth(), bold(WORDS[now.kind]), W < 170 ? soft(range) : Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.SpaceBetween }, soft(range), drop(wet))), gap(12), grid(H - topH - 16 - 40 * fs, false));
+    const fact = (name, value) => value == null ? null : Column(M.weight(1).background(K.box, RoundedCornerShape(16)).padding({ horizontal: 12, vertical: 10 }), { verticalArrangement: by(4) }, soft(name, 13), bold(value, 13));
+    const facts = (...all) => [gap(8), Row(M.fillMaxWidth(), { horizontalArrangement: by(6) }, all)], factH = 8 + 24 + 32 * fs, more = H >= 480 && tomorrow, low = H < 360 * fs;
+    return root(top, gap(12), grid(H - topH - 12 - (low ? 0 : factH) - (more ? factH : 0), H >= 400), low ? null : facts(fact("Chuva", wet), fact("Umidade", today.wet && "até " + today.wet + "%"), W < 330 * fs ? null : fact("Vento", today.wind && today.wind + " km/h")),
+      more ? facts(fact("Amanhã", deg(ctx, tomorrow.lo) + " a " + deg(ctx, tomorrow.hi) + (tomorrow.chance != null ? ", chuva " + tomorrow.chance + "%" : ""))) : null);
   },
 };
