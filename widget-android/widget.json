@@ -1,1 +1,33 @@
-{"harness": "2.0", "platform": "android", "name": "Previsão do Tempo", "prompt": "crie um widget que busque as informacoes no climatempo.com.br. widget para android", "look": {"level": 3, "style": "Big sky", "move": "symbol", "idea": "How warm it is now and what comes next", "hero": "Temperature of this hour beside a large flat sky symbol", "archetype": "number", "palette": "light sky", "type": "default, temperature bold"}, "hosts": ["www.climatempo.com.br"], "connector": null, "updates": [{"kind": "clock", "origin": "inferred", "every": 60}, {"kind": "poll", "origin": "inferred", "minutes": 60}]}
+{
+ "harness": "2.8",
+ "platform": "android",
+ "name": "Previsão do Tempo",
+ "prompt": "crie um widget que busque as informacoes no climatempo.com.br. widget para android Change: ajuste conforme minha localização. tenha a opção de escolher a cidade para que eu veja também para onde estou viajando",
+ "look": {
+  "level": 3,
+  "style": "Big sky",
+  "move": "symbol",
+  "idea": "How warm it is now and what comes next",
+  "hero": "Temperature of this hour beside a large flat sky symbol",
+  "archetype": "number",
+  "palette": "light sky",
+  "type": "default, temperature bold"
+ },
+ "hosts": [
+  "www.climatempo.com.br"
+ ],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 60
+  },
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 60
+  }
+ ],
+ "textSettings": true
+}
